@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Split the VOGE DS625X output into full-screen and unobstructed profiles."""
+"""Add isolated full-screen, unobstructed, and dashboard profiles for VOGE DS625X."""
 from pathlib import Path
 import sys
+import shutil
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("upstream")
 profile_path = root / "App" / "MotorcycleProfile.swift"
 controller_path = root / "App" / "ReceiverViewController.swift"
 carplay_path = root / "App" / "CarPlayInfo.swift"
+cfmoto_path = root / "App" / "CfmotoOutput.swift"
+plist_path = root / "App" / "Info.plist"
+project_path = root / "TDSCarKit.xcodeproj" / "project.pbxproj"
+dashboard_source = Path(__file__).with_name("InstrumentDashboard.swift")
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -26,11 +31,11 @@ def replace_exactly(source: str, old: str, new: str, expected: int, label: str) 
 profile = profile_path.read_text(encoding="utf-8")
 profile = replace_once(profile,
     "    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625X, zontes368E, zontes368G, zontes703RR, qjSRT550",
-    '    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625XFullScreen, vogeDS625XUnobstructed = "vogeDS625X", zontes368E, zontes368G, zontes703RR, qjSRT550',
+    '    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625XFullScreen, vogeDS625XUnobstructed = "vogeDS625X", vogeDS625XDashboard = "vogeDS625X", zontes368E, zontes368G, zontes703RR, qjSRT550',
     "MotorcycleProfile cases")
 profile = replace_once(profile,
     '.benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .vogeDS625X: "无极 DS625X 7 寸", .zontes368E: "升仕 368E",',
-    '.benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .vogeDS625XFullScreen: "DS625X全屏（Beta）", .vogeDS625XUnobstructed: "DS625X无遮挡（Beta）", .zontes368E: "升仕 368E",',
+    '.benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .vogeDS625XFullScreen: "DS625X全屏（Beta）", .vogeDS625XUnobstructed: "DS625X无遮挡（Beta）", .vogeDS625XDashboard: "DS625X无遮挡+信息（Beta）", .zontes368E: "升仕 368E",',
     "DS625X display names")
 profile = replace_once(profile,
     '    var menuTitle: String { self == .shouqu ? title : title + CWL("（实验）") }',
@@ -38,22 +43,22 @@ profile = replace_once(profile,
     "DS625X menu title suffix")
 profile = replace_once(profile,
     "switch self { case .shouqu: return 960; case .vogeDS625X: return 1024; case .kove625X, .koveInstrument: return 640",
-    "switch self { case .shouqu: return 960; case .vogeDS625XFullScreen, .vogeDS625XUnobstructed: return 1024; case .kove625X, .koveInstrument: return 640",
+    "switch self { case .shouqu: return 960; case .vogeDS625XFullScreen, .vogeDS625XUnobstructed, .vogeDS625XDashboard: return 1024; case .kove625X, .koveInstrument: return 640",
     "DS625X width")
 profile = replace_once(profile,
     "switch self { case .shouqu: return 416; case .vogeDS625X: return 608; case .kove625X, .koveInstrument: return 480",
-    "switch self { case .shouqu: return 416; case .vogeDS625XFullScreen, .vogeDS625XUnobstructed: return 608; case .kove625X, .koveInstrument: return 480",
+    "switch self { case .shouqu: return 416; case .vogeDS625XFullScreen, .vogeDS625XUnobstructed, .vogeDS625XDashboard: return 608; case .kove625X, .koveInstrument: return 480",
     "DS625X height")
 profile = replace_once(profile,
     "    var byteCatBLE: Bool { self == .kove450Rally }\n",
-    "    var byteCatBLE: Bool { self == .kove450Rally }\n    var isVogeDS625X: Bool { self == .vogeDS625XFullScreen || self == .vogeDS625XUnobstructed }\n    var isVogeDS625XUnobstructed: Bool { self == .vogeDS625XUnobstructed }\n",
+    "    var byteCatBLE: Bool { self == .kove450Rally }\n    var isVogeDS625X: Bool { self == .vogeDS625XFullScreen || self == .vogeDS625XUnobstructed || self == .vogeDS625XDashboard }\n    var isVogeDS625XUnobstructed: Bool { self == .vogeDS625XUnobstructed || self == .vogeDS625XDashboard }\n    var isVogeDS625XDashboard: Bool { self == .vogeDS625XDashboard }\n",
     "DS625X mode predicates")
 profile = replace_exactly(profile, "if self == .vogeDS625X {", "if isVogeDS625X {", 3, "DS625X protocol profile conditions")
 
 controller = controller_path.read_text(encoding="utf-8")
 controller = replace_once(controller,
     "case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, vogeDS625X",
-    "case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, vogeDS625XUnobstructed, vogeDS625XFullScreen",
+    "case browser, carLife, airPlay, tailing, ninebot, zeeho, ninebotSeven, ninebot43, zeehoSEPlus, zeehoAE2, cfmoto5, cfmoto62, cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, zontes368E, zontes368G, zontes703RR, qjSRT550, kove625X, moriniXCape1200, kove450Rally, kove800X, shouqu, zeehoAE4i, koveInstrument, vogeDS625XUnobstructed, vogeDS625XFullScreen, vogeDS625XDashboard",
     "HeadUnitOutput persisted cases")
 controller = replace_once(controller,
     ".vogeDS800X, .vogeDS625X, .zontes368E",
@@ -61,11 +66,11 @@ controller = replace_once(controller,
     "DS625X menu order")
 controller = replace_once(controller,
     "            case .vogeDS625X: return .vogeDS625X\n",
-    "            case .vogeDS625XUnobstructed: return .vogeDS625XUnobstructed\n            case .vogeDS625XFullScreen: return .vogeDS625XFullScreen\n",
+    "            case .vogeDS625XUnobstructed: return .vogeDS625XUnobstructed\n            case .vogeDS625XFullScreen: return .vogeDS625XFullScreen\n            case .vogeDS625XDashboard: return .vogeDS625XDashboard\n",
     "DS625X output-to-profile mapping")
 controller = replace_once(controller,
     '            (CWL("贝纳利"), [.benelliTRK]), (CWL("无极"), [.vogeDS800X, .vogeDS625X]),',
-    '            (CWL("贝纳利"), [.benelliTRK]), (CWL("无极"), [.vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed]),',
+    '            (CWL("贝纳利"), [.benelliTRK]), (CWL("无极"), [.vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed, .vogeDS625XDashboard]),',
     "DS625X brand menu group")
 controller = replace_once(controller,
     '    private var motorcycleBluetoothKey: String { "motorcycleBLE-" + (outputMode.motorcycleProfile?.rawValue ?? "") }\n    private var motorcycleAddressKey: String { "motorcycleIP-" + (outputMode.motorcycleProfile?.rawValue ?? "") }',
@@ -98,8 +103,85 @@ new_display = '''        let isVogeDS625X = config.motorcycleProfile?.isVogeDS62
             heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
         }'''
 carplay = replace_once(carplay, old_display, new_display, "DS625X display area")
-carplay_path.write_text(carplay, encoding="utf-8")
 
+carplay_path.write_text(carplay, encoding="utf-8")
+profile = replace_once(profile,
+    "            profile.voge = true\n            return profile",
+    "            profile.voge = true\n            profile.showsDashboard = isVogeDS625XDashboard\n            return profile",
+    "DS625X dashboard profile flag")
+
+controller = replace_once(controller,
+    "            self.updateMotorcycleStatus(message)\n        }",
+    "            self.updateMotorcycleStatus(message)\n            if self.outputMode.motorcycleProfile?.isVogeDS625XDashboard == true {\n                InstrumentDashboardCenter.shared.setConnectionStatus(message)\n            }\n        }",
+    "dashboard connection status")
+controller = replace_once(controller,
+    "    private func prepareExternalOutput(configuration: ReceiverConfiguration) {\n",
+    "    private func prepareExternalOutput(configuration: ReceiverConfiguration) {\n        if configuration.motorcycleProfile?.isVogeDS625XDashboard == true {\n            InstrumentDashboardCenter.shared.start()\n            InstrumentDashboardCenter.shared.setConnectionStatus(\"正在连接仪表…\")\n        } else {\n            InstrumentDashboardCenter.shared.stop()\n        }\n",
+    "dashboard service lifecycle start")
+controller = replace_once(controller,
+    "        running = false\n        sessionHasVehicleButton = false",
+    "        InstrumentDashboardCenter.shared.stop()\n        running = false\n        sessionHasVehicleButton = false",
+    "dashboard service lifecycle stop")
+
+cfmoto = cfmoto_path.read_text(encoding="utf-8")
+cfmoto = replace_once(cfmoto, "    var voge = false\n", "    var voge = false\n    var showsDashboard = false\n", "VOGE dashboard profile flag")
+cfmoto = replace_once(cfmoto, "        private var scaledBufferSize = (0, 0)\n",
+    "        private var scaledBufferSize = (0, 0)\n        private var dashboardOverlay: CGImage?\n        private var dashboardOverlayRevision = -1\n        private var dashboardOverlaySize = (0, 0)\n",
+    "dashboard overlay cache")
+cfmoto = replace_once(cfmoto,
+    "            if CVPixelBufferGetWidth(image) == width, CVPixelBufferGetHeight(image) == height { return image }",
+    "            if CVPixelBufferGetWidth(image) == width, CVPixelBufferGetHeight(image) == height, !profile.showsDashboard { return image }",
+    "dashboard output buffer fast path")
+cfmoto = replace_once(cfmoto,
+    """            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+            compositor.render(positioned.composited(over: CIImage(color: .black)).cropped(to: bounds),
+                              to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())""",
+    """            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+            var output = positioned.composited(over: CIImage(color: .black)).cropped(to: bounds)
+            if profile.showsDashboard {
+                let snapshot = InstrumentDashboardCenter.shared.snapshot()
+                if dashboardOverlayRevision != snapshot.revision || dashboardOverlaySize != (width, height) {
+                    dashboardOverlay = InstrumentDashboardRenderer.makeOverlay(width: width, height: height, snapshot: snapshot)
+                    dashboardOverlayRevision = snapshot.revision
+                    dashboardOverlaySize = (width, height)
+                }
+                if let dashboardOverlay {
+                    output = CIImage(cgImage: dashboardOverlay).composited(over: output).cropped(to: bounds)
+                }
+            }
+            compositor.render(output, to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())""",
+    "dashboard overlay composition")
+cfmoto = replace_once(cfmoto,
+    "            scaledBufferSize = (0, 0)\n            latest = nil",
+    "            scaledBufferSize = (0, 0)\n            dashboardOverlay = nil\n            dashboardOverlayRevision = -1\n            dashboardOverlaySize = (0, 0)\n            latest = nil",
+    "dashboard overlay cleanup")
+cfmoto_path.write_text(cfmoto, encoding="utf-8")
+
+plist = plist_path.read_text(encoding="utf-8")
+plist = replace_once(plist,
+    "CarWithin 仅使用定位权限读取当前 Wi-Fi 名称，不会收集位置坐标。",
+    "CarWithin 使用定位权限读取当前 Wi-Fi 名称；仅在启用 DS625X 天气信息时获取一次粗略位置并发送至 Open-Meteo 查询本地天气，不记录行程轨迹。",
+    "dashboard weather location disclosure")
+plist_path.write_text(plist, encoding="utf-8")
+
+if not dashboard_source.is_file():
+    raise SystemExit(f"Missing dashboard source file: {dashboard_source}")
+shutil.copyfile(dashboard_source, root / "App" / "InstrumentDashboard.swift")
+
+project = project_path.read_text(encoding="utf-8")
+project = replace_once(project,
+    'A1B2C3D4E5F60718293A4B5E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/InstrumentVideoSession.swift"; sourceTree = "<group>"; };',
+    'A1B2C3D4E5F60718293A4B5E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/InstrumentVideoSession.swift"; sourceTree = "<group>"; };\nD625DA5B0000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "App/InstrumentDashboard.swift"; sourceTree = "<group>"; };\nD625DA5B0000000000000002 = { isa = PBXBuildFile; fileRef = D625DA5B0000000000000001; };',
+    "dashboard project file references")
+project = replace_once(project,
+    "A1B2C3D4E5F60718293A4B5C,A1B2C3D4E5F60718293A4B5E,354FC70B8CB0A837B12B807B",
+    "A1B2C3D4E5F60718293A4B5C,A1B2C3D4E5F60718293A4B5E,D625DA5B0000000000000001,354FC70B8CB0A837B12B807B",
+    "dashboard project group")
+project = replace_once(project,
+    "A1B2C3D4E5F60718293A4B5D,A1B2C3D4E5F60718293A4B5F,43112985E0A8F7FAAB956A9E",
+    "A1B2C3D4E5F60718293A4B5D,A1B2C3D4E5F60718293A4B5F,D625DA5B0000000000000002,43112985E0A8F7FAAB956A9E",
+    "dashboard source build phase")
+project_path.write_text(project, encoding="utf-8")
 profile_path.write_text(profile, encoding="utf-8")
 controller_path.write_text(controller, encoding="utf-8")
-print("Applied: DS625X dual modes, shared connection settings, and a 2/3 safe area for the unobstructed mode.")
+print("Applied: DS625X three modes, red-zone dashboard, weather cache, and shared VOGE connection settings.")

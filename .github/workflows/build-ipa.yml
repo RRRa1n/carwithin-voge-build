@@ -10,10 +10,11 @@ name: Build unsigned IPA (CarWithin + VOGE DS625X)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/ds625x-dashboard-red-zone]
     paths:
       - 'voge-port.patch'
       - 'configure-ds625x-dual-modes.py'
+      - 'InstrumentDashboard.swift'
       - 'patch-source.txt'
       - 'codemagic.yaml'
       - 'README.md'
@@ -110,11 +111,18 @@ jobs:
           }
           check "$PROFILE" 'vogeDS625XFullScreen'
           check "$PROFILE" 'vogeDS625XUnobstructed = "vogeDS625X"'
+          check "$PROFILE" 'vogeDS625XDashboard = "vogeDS625X"'
+          check "$PROFILE" 'DS625X无遮挡+信息（Beta）'
+          check "$PROFILE" 'isVogeDS625XDashboard'
+          check "$PROFILE" 'profile.showsDashboard = isVogeDS625XDashboard'
           check "$PROFILE" 'DS625X全屏（Beta）'
           check "$PROFILE" 'DS625X无遮挡（Beta）'
           check "$PROFILE" 'isVogeDS625XUnobstructed'
           check "$UI" 'case .vogeDS625XUnobstructed: return .vogeDS625XUnobstructed'
           check "$UI" 'case .vogeDS625XFullScreen: return .vogeDS625XFullScreen'
+          check "$UI" 'case .vogeDS625XDashboard: return .vogeDS625XDashboard'
+          check "$UI" 'InstrumentDashboardCenter.shared.setConnectionStatus(message)'
+          check "$UI" 'InstrumentDashboardCenter.shared.start()'
           check "$UI" 'motorcycleStorageProfileKey'
           check "$UI" 'CWL("无极"), [.vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed]'
           check "$UI" '导入 MFi 身份（从“文件”）'
@@ -126,7 +134,13 @@ jobs:
           check "upstream/App/CarPlayInfo.swift" 'vogeDS625XSafeAreaHeightRatio = 2.0 / 3.0'
           check "upstream/App/CarPlayInfo.swift" 'isVogeDS625XUnobstructed'
           check "upstream/App/CarPlayInfo.swift" 'safe["heightPixels"]'
-          echo "DS625X 双模式、2/3 安全显示区、MFi 导入/内置加载及文件共享检查全部通过"
+          check "upstream/App/CfmotoOutput.swift" 'InstrumentDashboardRenderer.makeOverlay'
+          check "upstream/App/CfmotoOutput.swift" 'profile.showsDashboard'
+          check "upstream/App/InstrumentDashboard.swift" 'api.open-meteo.com'
+          check "upstream/App/InstrumentDashboard.swift" 'MPNowPlayingInfoCenter.default().nowPlayingInfo'
+          check "upstream/App/Info.plist" '发送至 Open-Meteo'
+          check "upstream/TDSCarKit.xcodeproj/project.pbxproj" 'App/InstrumentDashboard.swift'
+          echo "DS625X 三模式、红框 Dashboard 合成、天气/音乐数据源、MFi 导入/内置加载及文件共享检查全部通过"
 
       - name: 编译（关闭代码签名）
         run: |
