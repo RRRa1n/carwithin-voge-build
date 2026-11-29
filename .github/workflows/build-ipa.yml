@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           DISPLAY_PATCH="$GITHUB_WORKSPACE/CarPlayInfo-DS625X-display.patch"
-          echo "801e05f3ff023568e20e0e67197974fdee62b58c0d2af4f531619ec90af5edb5  $DISPLAY_PATCH" | shasum -a 256 -c -
+          echo "fc5bf7f4aa7f0ecee5a7be2290d5d2838fadabf6e4462e2f7fc9e347a48040e3  $DISPLAY_PATCH" | shasum -a 256 -c -
           git -C upstream apply --check --verbose "$DISPLAY_PATCH"
           git -C upstream apply --verbose "$DISPLAY_PATCH"
           git -C upstream diff --check
