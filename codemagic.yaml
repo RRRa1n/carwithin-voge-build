@@ -58,7 +58,7 @@ workflows:
           git apply --verbose /tmp/voge-port.patch
           python3 "$CM_BUILD_DIR/configure-ds625x-dual-modes.py" "$CM_BUILD_DIR/upstream"
           DISPLAY_PATCH="$CM_BUILD_DIR/CarPlayInfo-DS625X-display.patch"
-          echo "469b6d5815a4c0e6fa2f4aa45e10e51dd0d4c467ce8e194145c24b1bb6cfa8e6  $DISPLAY_PATCH" | shasum -a 256 -c -
+          echo "1f0e4ed01eb3cf311bb913e5e15174bd4c36dc15c426cb2cf2baa32e2abaeb85  $DISPLAY_PATCH" | shasum -a 256 -c -
           git apply --check --verbose "$DISPLAY_PATCH"
           git apply --verbose "$DISPLAY_PATCH"
           git diff --check
