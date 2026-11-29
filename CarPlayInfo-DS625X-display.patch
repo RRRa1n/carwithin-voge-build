@@ -30,4 +30,3 @@ index 219ed2a..0000000 100644
 +        } else {
 +            heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
 +        }
-+
