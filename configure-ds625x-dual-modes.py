@@ -160,8 +160,9 @@ cfmoto_path.write_text(cfmoto, encoding="utf-8")
 plist = plist_path.read_text(encoding="utf-8")
 plist = replace_once(plist,
     "CarWithin 仅使用定位权限读取当前 Wi-Fi 名称，不会收集位置坐标。",
-    "CarWithin 使用定位权限读取当前 Wi-Fi 名称；仅在启用 DS625X 天气信息时获取一次粗略位置并发送至 Open-Meteo 查询本地天气，不记录行程轨迹。",
+    "CarWithin 使用定位权限读取当前 Wi-Fi 名称；仅在启用 DS625X 信息模式时使用定位计算骑行数据和 GPS 海拔，向 Open-Meteo 发送约一公里精度的坐标查询天气及紫外线；不保存轨迹。",
     "dashboard weather location disclosure")
+plist = replace_once(plist, "<string>bluetooth-central</string>", "<string>bluetooth-central</string>\n\t\t<string>location</string>", "dashboard background location")
 plist_path.write_text(plist, encoding="utf-8")
 
 if not dashboard_source.is_file():
@@ -183,5 +184,69 @@ project = replace_once(project,
     "dashboard source build phase")
 project_path.write_text(project, encoding="utf-8")
 profile_path.write_text(profile, encoding="utf-8")
+controller = replace_once(controller,
+    '            InstrumentDashboardCenter.shared.start()\n',
+    '            InstrumentDashboardCenter.shared.start()\n            videoSurface.setDashboardPreview(true)\n',
+    "enable dashboard local preview")
+controller = replace_once(controller,
+    '            InstrumentDashboardCenter.shared.stop()\n',
+    '            InstrumentDashboardCenter.shared.stop()\n            videoSurface.setDashboardPreview(false)\n',
+    "disable dashboard local preview")
+controller = replace_once(controller,
+    '        InstrumentDashboardCenter.shared.stop()\n        running = false',
+    '        InstrumentDashboardCenter.shared.stop()\n        videoSurface.setDashboardPreview(false)\n        running = false',
+    "stop dashboard preview")
 controller_path.write_text(controller, encoding="utf-8")
+
+surface_path = root / "App" / "H264Surface.swift"
+surface = surface_path.read_text(encoding="utf-8")
+surface = replace_once(surface, "    private var format: CMVideoFormatDescription?",
+    """    private var dashboardPreviewLayer: CALayer?
+    private var dashboardPreviewTimer: Timer?
+    private var dashboardPreviewRevision = -1
+
+    func setDashboardPreview(_ enabled: Bool) {
+        dashboardPreviewTimer?.invalidate()
+        dashboardPreviewTimer = nil
+        dashboardPreviewLayer?.removeFromSuperlayer()
+        dashboardPreviewLayer = nil
+        dashboardPreviewRevision = -1
+        guard enabled else { return }
+        let overlay = CALayer()
+        overlay.contentsGravity = .resize
+        overlay.zPosition = 100
+        layer.addSublayer(overlay)
+        dashboardPreviewLayer = overlay
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            self.refreshDashboardPreview()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        dashboardPreviewTimer = timer
+        refreshDashboardPreview()
+    }
+
+    private func refreshDashboardPreview() {
+        guard let overlay = dashboardPreviewLayer else { return }
+        let dimensions = format.map { CMVideoFormatDescriptionGetDimensions($0) }
+        let size = CGSize(width: Int(dimensions?.width ?? 1024), height: Int(dimensions?.height ?? 608))
+        let rect = AVMakeRect(aspectRatio: size, insideRect: bounds)
+        let snapshot = InstrumentDashboardCenter.shared.snapshot()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        overlay.frame = rect
+        if dashboardPreviewRevision != snapshot.revision {
+            overlay.contents = InstrumentDashboardRenderer.makeOverlay(width: 1024, height: 608, snapshot: snapshot)
+            dashboardPreviewRevision = snapshot.revision
+        }
+        CATransaction.commit()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        refreshDashboardPreview()
+    }
+
+    private var format: CMVideoFormatDescription?""", "shared dashboard local preview")
+surface_path.write_text(surface, encoding="utf-8")
 print("Applied: DS625X three modes, red-zone dashboard, weather cache, and shared VOGE connection settings.")

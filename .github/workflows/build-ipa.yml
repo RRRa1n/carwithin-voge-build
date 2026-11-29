@@ -138,7 +138,9 @@ jobs:
           check "upstream/App/CfmotoOutput.swift" 'InstrumentDashboardRenderer.makeOverlay'
           check "upstream/App/CfmotoOutput.swift" 'profile.showsDashboard'
           check "upstream/App/InstrumentDashboard.swift" 'api.open-meteo.com'
-          check "upstream/App/InstrumentDashboard.swift" 'MPNowPlayingInfoCenter.default().nowPlayingInfo'
+          check "upstream/App/InstrumentDashboard.swift" 'uv_index'
+          check "upstream/App/InstrumentDashboard.swift" 'didUpdateHeading'
+          check "upstream/App/H264Surface.swift" 'InstrumentDashboardRenderer.makeOverlay'
           check "upstream/App/Info.plist" '发送至 Open-Meteo'
           check "upstream/TDSCarKit.xcodeproj/project.pbxproj" 'App/InstrumentDashboard.swift'
           echo "DS625X 三模式、红框 Dashboard 合成、天气/音乐数据源、MFi 导入/内置加载及文件共享检查全部通过"
