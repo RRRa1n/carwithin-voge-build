@@ -14,6 +14,9 @@ on:
     paths:
       - 'voge-port.patch'
       - 'CarPlayInfo-DS625X-display.patch'
+      - 'patch-source.txt'
+      - 'codemagic.yaml'
+      - 'README.md'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
     inputs:
@@ -24,16 +27,17 @@ on:
       patch_url:
         description: VOGE 补丁直链（仓库内没有 voge-port.patch 时才用）
         required: false
-        default: https://aka.doubaocdn.com/s/GEyyTu7pMC
+        default: https://aka.doubaocdn.com/s/VRcEVTP19K
       patch_sha256:
         description: 补丁 sha256（校验用，留空则不校验）
         required: false
-        default: 3980e71eeea43b4af85fc4836f0c8f9ef4e54169db86603618078adfede4fed3
+        default: 075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2
 
 env:
   DEFAULT_UPSTREAM_REF: cffbf58513558f5ad3976c7497a57d0f3eab1494
-  DEFAULT_PATCH_URL: https://aka.doubaocdn.com/s/GEyyTu7pMC
-  DEFAULT_PATCH_SHA256: 3980e71eeea43b4af85fc4836f0c8f9ef4e54169db86603618078adfede4fed3
+  DEFAULT_PATCH_URL: https://aka.doubaocdn.com/s/VRcEVTP19K
+  DEFAULT_PATCH_SHA256: 075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2
+  MFI_SOURCE_IPA: https://github.com/xmz28/CarWithin/releases/download/v1.0.6/CarWithin-1.0.6-unsigned.ipa
 
 jobs:
   build:
@@ -57,13 +61,8 @@ jobs:
           EXPECTED="${{ inputs.patch_sha256 }}"
           PATCH_URL="${PATCH_URL:-$DEFAULT_PATCH_URL}"
           EXPECTED="${EXPECTED:-$DEFAULT_PATCH_SHA256}"
-          if [ -f voge-port.patch ]; then
-            echo "使用仓库内补丁"
-            cp voge-port.patch "$RUNNER_TEMP/voge-port.patch"
-          else
-            echo "仓库内无补丁，从 $PATCH_URL 下载"
-            curl -fsSL "$PATCH_URL" -o "$RUNNER_TEMP/voge-port.patch"
-          fi
+          echo "下载并校验原始 VOGE v4 补丁：$PATCH_URL"
+          curl -fsSL "$PATCH_URL" -o "$RUNNER_TEMP/voge-port.patch"
           if [ -n "$EXPECTED" ]; then
             ACTUAL=$(shasum -a 256 "$RUNNER_TEMP/voge-port.patch" | awk '{print $1}')
             echo "补丁 sha256 = $ACTUAL"
@@ -83,6 +82,7 @@ jobs:
       - name: 应用 VOGE 补丁
         run: |
           set -euo pipefail
+          git -C upstream apply --check --verbose "$RUNNER_TEMP/voge-port.patch"
           git -C upstream apply --verbose "$RUNNER_TEMP/voge-port.patch"
           git -C upstream status --short
 
@@ -95,6 +95,21 @@ jobs:
           git -C upstream apply --verbose "$DISPLAY_PATCH"
           git -C upstream diff --check
           git -C upstream status --short
+
+      - name: 验证 DS625X 车型与 MFi 身份入口
+        run: |
+          set -euo pipefail
+          PROFILE="upstream/App/MotorcycleProfile.swift"
+          UI="upstream/App/ReceiverViewController.swift"
+          PLIST="upstream/App/Info.plist"
+          grep -Fq 'CWL("无极"), [.vogeDS800X, .vogeDS625X]' "$PROFILE"
+          grep -Fq 'case .vogeDS625X' "$PROFILE"
+          grep -Fq '导入 MFi 身份（从“文件”）' "$UI"
+          grep -Fq 'private func importIdentityFromDocuments()' "$UI"
+          grep -Fq 'UIFileSharingEnabled' "$PLIST"
+          grep -Fq 'LSSupportsOpeningDocumentsInPlace' "$PLIST"
+          grep -Fq 'safe["heightPixels"]' upstream/App/CarPlayInfo.swift
+          echo "DS625X 车型菜单、MFi 导入入口、文件共享及显示补丁检查通过"
 
       - name: 编译（关闭代码签名）
         run: |
@@ -114,6 +129,22 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -60
 
+      - name: 注入公开上游版本提供的 MFi 身份资源
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/TDSCarKit.app"
+          curl -fsSL "$MFI_SOURCE_IPA" -o "$RUNNER_TEMP/mfi-source.ipa"
+          rm -rf "$RUNNER_TEMP/mfi-src"
+          mkdir -p "$RUNNER_TEMP/mfi-src"
+          unzip -qq "$RUNNER_TEMP/mfi-source.ipa" -d "$RUNNER_TEMP/mfi-src"
+          SRC_APP="$RUNNER_TEMP/mfi-src/Payload/TDSCarKit.app"
+          for f in certificate.p7b leaf.cer private.x963; do
+            test -s "$SRC_APP/$f" || { echo "公开上游 IPA 缺少 $f"; exit 1; }
+            cp "$SRC_APP/$f" "$APP/$f"
+            test -s "$APP/$f"
+            echo "MFi 资源已放入应用包：$f"
+          done
+
       - name: 打包未签名 IPA
         run: |
           set -euo pipefail
@@ -127,6 +158,8 @@ jobs:
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry CarWithin-VOGE-unsigned.ipa Payload
+          echo "--- IPA 内 MFi 资源校验 ---"
+          unzip -l CarWithin-VOGE-unsigned.ipa | grep -E "certificate.p7b|leaf.cer|private.x963"
           ls -lh CarWithin-VOGE-unsigned.ipa
 
       - name: 上传 IPA

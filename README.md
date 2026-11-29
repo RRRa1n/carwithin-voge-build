@@ -8,8 +8,9 @@
 绕开本地 macOS 12 装不了新版 Xcode 的问题。
 
 - 补丁来源：`7rzjnd7rw5-ops/carbit-probe`（极享 Android 版，实车跑通的那套 PXC + RV 投屏）
-- 补丁内容：新增 `VogeConnection.swift`、`InstrumentVideoSession.swift`，改 `CfmotoOutput.swift`、`MotorcycleProfile.swift`（加“无极 DS625X 7 寸”车型）、`project.pbxproj`
+- VOGE 协议补丁：构建时固定下载并校验原始 v4 补丁，新增 `VogeConnection.swift`、`InstrumentVideoSession.swift`，并恢复 DS625X 车型枚举与设置菜单
 - 显示区域修正：构建时额外应用 `CarPlayInfo-DS625X-display.patch`；只对 DS625X 生效，保留 1024×608 协议采集尺寸，按 16:9 声明物理屏幕比例，并把交互安全区限制在顶部 55%，背景仍可全屏显示
+- MFi：构建流程沿用仓库原 Codemagic 配置，从公开上游 IPA 中读取其随包发布的身份资源；同时保留「诊断与实验 → 导入 MFi 身份（从文件）」入口，可导入自己合法持有的身份文件
 - 本仓库只放工作流，**不放整份上游代码**：每次运行现拉上游 + 打补丁，避免跟着上游改动手工同步
 
 ## 一、怎么出 IPA
@@ -17,7 +18,7 @@
 1. 打开仓库 → **Actions** 标签 → 左边选 **Build unsigned IPA (CarWithin + VOGE DS625X)**
 2. 右边 **Run workflow** → 分支保持 `main` → 直接点绿色 **Run workflow**（输入项都有默认值，不用改）
 
-本工作流会先应用 VOGE 通信补丁，再应用 `CarPlayInfo-DS625X-display.patch`，无需手动选择补丁。
+本工作流会下载并校验原始 v4 VOGE 补丁，再应用 `CarPlayInfo-DS625X-display.patch`；编译前检查 DS625X 菜单和 MFi 导入入口，打包前检查 MFi 资源是否齐全。
 3. 等 10～20 分钟，进度变绿后点进这次运行，页面**最底部 Artifacts**：
    - `CarWithin-VOGE-unsigned-ipa.zip` ← 要的就是这个
    - 如果失败，下 `build-log` 看编译错误
