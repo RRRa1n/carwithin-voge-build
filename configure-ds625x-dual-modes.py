@@ -196,6 +196,63 @@ controller = replace_once(controller,
     '        InstrumentDashboardCenter.shared.stop()\n        running = false',
     '        InstrumentDashboardCenter.shared.stop()\n        videoSurface.setDashboardPreview(false)\n        running = false',
     "stop dashboard preview")
+controller = replace_once(controller,
+    "    private let videoActions = UIStackView()",
+    """    private let videoActions = UIStackView()
+    private let dashboardActions = UIStackView()
+    private let dashboardPresetButton = UIButton(type: .system)
+    private let dashboardSettingsButton = UIButton(type: .system)
+
+    private func setDashboardActions(_ enabled: Bool) {
+        dashboardActions.isHidden = !enabled
+        updateDashboardPresetTitle()
+    }
+
+    private func updateDashboardPresetTitle() {
+        dashboardPresetButton.setTitle("信息页：" + InstrumentDashboardCenter.shared.snapshot().preset.title, for: .normal)
+    }
+
+    @objc private func cycleDashboardPreset() {
+        InstrumentDashboardCenter.shared.cyclePreset()
+        updateDashboardPresetTitle()
+    }
+
+    @objc private func showDashboardSettings() {
+        let settings = DashboardSettingsViewController(style: .insetGrouped)
+        settings.onChange = { [weak self] in self?.updateDashboardPresetTitle() }
+        let navigation = UINavigationController(rootViewController: settings)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
+    }
+""", "dashboard buttons and live settings")
+controller = replace_once(controller,
+    "        stack.addArrangedSubview(videoActions)",
+    """        stack.addArrangedSubview(videoActions)
+        dashboardActions.axis = .horizontal
+        dashboardActions.distribution = .fillEqually
+        dashboardActions.spacing = 10
+        dashboardPresetButton.configuration = .bordered()
+        dashboardPresetButton.addTarget(self, action: #selector(cycleDashboardPreset), for: .touchUpInside)
+        dashboardSettingsButton.configuration = .bordered()
+        dashboardSettingsButton.setTitle("信息栏设置", for: .normal)
+        dashboardSettingsButton.addTarget(self, action: #selector(showDashboardSettings), for: .touchUpInside)
+        dashboardActions.addArrangedSubview(dashboardPresetButton)
+        dashboardActions.addArrangedSubview(dashboardSettingsButton)
+        dashboardActions.isHidden = true
+        stack.addArrangedSubview(dashboardActions)
+""", "dashboard control row")
+controller = replace_once(controller,
+    "            videoSurface.setDashboardPreview(true)",
+    "            videoSurface.setDashboardPreview(true)\n            setDashboardActions(true)",
+    "show dashboard actions")
+controller = replace_once(controller,
+    "            videoSurface.setDashboardPreview(false)",
+    "            videoSurface.setDashboardPreview(false)\n            setDashboardActions(false)",
+    "hide dashboard actions")
+controller = replace_once(controller,
+    "        videoSurface.setDashboardPreview(false)\n        running = false",
+    "        videoSurface.setDashboardPreview(false)\n        setDashboardActions(false)\n        running = false",
+    "stop dashboard actions")
 controller_path.write_text(controller, encoding="utf-8")
 
 surface_path = root / "App" / "H264Surface.swift"
@@ -231,7 +288,7 @@ surface = replace_once(surface, "    private var format: CMVideoFormatDescriptio
         let dimensions = format.map { CMVideoFormatDescriptionGetDimensions($0) }
         let size = CGSize(width: Int(dimensions?.width ?? 1024), height: Int(dimensions?.height ?? 608))
         let rect = AVMakeRect(aspectRatio: size, insideRect: bounds)
-        let snapshot = InstrumentDashboardCenter.shared.snapshot()
+        let snapshot = InstrumentDashboardCenter.shared.previewSnapshot()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         overlay.frame = rect

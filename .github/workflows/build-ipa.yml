@@ -10,7 +10,7 @@ name: Build unsigned IPA (CarWithin + VOGE DS625X)
 
 on:
   push:
-    branches: [main, feature/ds625x-dashboard-red-zone]
+    branches: [main, feature/ds625x-custom-dashboard]
     paths:
       - 'voge-port.patch'
       - 'configure-ds625x-dual-modes.py'
@@ -140,6 +140,11 @@ jobs:
           check "upstream/App/InstrumentDashboard.swift" 'uv_index'
           check "upstream/App/InstrumentDashboard.swift" 'didUpdateHeading'
           check "upstream/App/H264Surface.swift" 'InstrumentDashboardRenderer.makeOverlay'
+          check "upstream/App/H264Surface.swift" 'InstrumentDashboardCenter.shared.previewSnapshot()'
+          check "$UI" 'cycleDashboardPreset'
+          check "$UI" 'showDashboardSettings'
+          check "upstream/App/InstrumentDashboard.swift" 'enum DashboardPreset'
+          check "upstream/App/InstrumentDashboard.swift" 'case combined, ride, environment, custom, hidden'
           check "upstream/App/Info.plist" '向 Open-Meteo 发送约一公里精度的坐标'
           check "upstream/App/Info.plist" '<string>location</string>'
           check "upstream/TDSCarKit.xcodeproj/project.pbxproj" 'App/InstrumentDashboard.swift'
@@ -182,7 +187,7 @@ jobs:
       - name: 上传 IPA
         uses: actions/upload-artifact@v4
         with:
-          name: CarWithin-VOGE-unsigned-ipa
+          name: CarWithin-DS625X-Custom-unsigned-ipa
           path: CarWithin-VOGE-unsigned.ipa
           retention-days: 14
 
