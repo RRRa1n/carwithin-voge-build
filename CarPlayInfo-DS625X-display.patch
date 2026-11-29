@@ -7,26 +7,26 @@ index 219ed2a..0000000 100644
  
 +    private static let vogeDS625XPhysicalAspectWidth = 16.0
 +    private static let vogeDS625XPhysicalAspectHeight = 9.0
-+    private static let vogeDS625XSafeAreaHeightRatio = 0.55
++    private static let vogeDS625XSafeAreaHeightRatio = 2.0 / 3.0
      static func features(audio: Bool) -> UInt64 { audio ? 0x615653aee2 : 0x615653aee2 & ~UInt64(0x10004540a00) }
-@@ -28,6 +31,18 @@ enum CarPlayInfo {
+@@ -28,5 +31,18 @@ enum CarPlayInfo {
      static func build(_ config: ReceiverConfiguration) -> [String: Any] {
          let area: [String: Any] = ["widthPixels": config.width, "heightPixels": config.height, "originXPixels": 0, "originYPixels": 0]
 -        var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true; view["safeArea"] = safe
-+        let isVogeDS625X = config.motorcycleProfile == .vogeDS625X
++        let isVogeDS625X = config.motorcycleProfile?.isVogeDS625X == true
++        let isVogeDS625XUnobstructed = config.motorcycleProfile?.isVogeDS625XUnobstructed == true
 +        var view = area
 +        var safe = area
-+        if isVogeDS625X {
++        if isVogeDS625XUnobstructed {
 +            safe["heightPixels"] = max(1, Int((Double(config.height) * vogeDS625XSafeAreaHeightRatio).rounded(.down)))
 +        }
-+        safe["drawUIOutsideSafeArea"] = !isVogeDS625X
++        safe["drawUIOutsideSafeArea"] = !isVogeDS625XUnobstructed
 +        view["safeArea"] = safe
-         let widthPhysical = config.widthPhysicalMM
--        let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
++        let widthPhysical = config.widthPhysicalMM
 +        let heightPhysical: Int
 +        if isVogeDS625X {
 +            heightPhysical = max(1, Int((Double(widthPhysical) * vogeDS625XPhysicalAspectHeight / vogeDS625XPhysicalAspectWidth).rounded()))
 +        } else {
 +            heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
 +        }
-         let display: [String: Any] = ["uuid": displayID, "type": 110, "maxFPS": sanitizedFPS(config.maxFPS),
++

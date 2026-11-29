@@ -14,6 +14,7 @@ on:
     paths:
       - 'voge-port.patch'
       - 'CarPlayInfo-DS625X-display.patch'
+      - 'configure-ds625x-dual-modes.py'
       - 'patch-source.txt'
       - 'codemagic.yaml'
       - 'README.md'
@@ -86,11 +87,18 @@ jobs:
           git -C upstream apply --verbose "$RUNNER_TEMP/voge-port.patch"
           git -C upstream status --short
 
+      - name: 拆分 DS625X 全屏与无遮挡模式
+        run: |
+          set -euo pipefail
+          python3 configure-ds625x-dual-modes.py upstream
+          git -C upstream diff --check
+          git -C upstream status --short
+
       - name: 应用 DS625X CarPlay 显示区域修正
         run: |
           set -euo pipefail
           DISPLAY_PATCH="$GITHUB_WORKSPACE/CarPlayInfo-DS625X-display.patch"
-          echo "fc5bf7f4aa7f0ecee5a7be2290d5d2838fadabf6e4462e2f7fc9e347a48040e3  $DISPLAY_PATCH" | shasum -a 256 -c -
+          echo "2819030729324ffef9fc0a82a76975303fbfe619b6f44a70a7540c4dc0bd7956  $DISPLAY_PATCH" | shasum -a 256 -c -
           git -C upstream apply --check --verbose "$DISPLAY_PATCH"
           git -C upstream apply --verbose "$DISPLAY_PATCH"
           git -C upstream diff --check
@@ -111,17 +119,25 @@ jobs:
               exit 1
             fi
           }
-          check "$PROFILE" 'vogeDS625X'
-          check "$UI" 'case .vogeDS625X: return .vogeDS625X'
-          check "$UI" 'CWL("无极"), [.vogeDS800X, .vogeDS625X]'
+          check "$PROFILE" 'vogeDS625XFullScreen'
+          check "$PROFILE" 'vogeDS625XUnobstructed = "vogeDS625X"'
+          check "$PROFILE" 'DS625X全屏（Beta）'
+          check "$PROFILE" 'DS625X无遮挡（Beta）'
+          check "$PROFILE" 'isVogeDS625XUnobstructed'
+          check "$UI" 'case .vogeDS625XUnobstructed: return .vogeDS625XUnobstructed'
+          check "$UI" 'case .vogeDS625XFullScreen: return .vogeDS625XFullScreen'
+          check "$UI" 'motorcycleStorageProfileKey'
+          check "$UI" 'CWL("无极"), [.vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed]'
           check "$UI" '导入 MFi 身份（从“文件”）'
           check "$UI" 'private func importIdentityFromDocuments()'
           check "$IDENTITY" 'static func loadFromBundle()'
           check "$IDENTITY" 'Bundle.main.url(forResource: "certificate"'
           check "$PLIST" 'UIFileSharingEnabled'
           check "$PLIST" 'LSSupportsOpeningDocumentsInPlace'
+          check "upstream/App/CarPlayInfo.swift" 'vogeDS625XSafeAreaHeightRatio = 2.0 / 3.0'
+          check "upstream/App/CarPlayInfo.swift" 'isVogeDS625XUnobstructed'
           check "upstream/App/CarPlayInfo.swift" 'safe["heightPixels"]'
-          echo "DS625X 车型菜单、MFi 导入/内置加载、文件共享及显示补丁检查全部通过"
+          echo "DS625X 双模式、2/3 安全显示区、MFi 导入/内置加载及文件共享检查全部通过"
 
       - name: 编译（关闭代码签名）
         run: |

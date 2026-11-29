@@ -1,6 +1,6 @@
 # carwithin-voge-build
 
-> **直接下载成品 IPA**：[CarWithin · 无极 DS625（2026 款）7 寸仪表投屏 v4（未签名）](https://github.com/7rzjnd7rw5-ops/carwithin-voge-build/releases/tag/v4-ds625-2026)
+> **新版包含两种投屏方案**：`DS625X全屏（Beta）` 与 `DS625X无遮挡（Beta）`。请从最新 GitHub Actions 构建记录下载 IPA；旧版 v4 Release 仅供回退。
 >
 > 这个包**基于开源项目 [CarWithin](https://github.com/xmz28/CarWithin)（AGPL-3.0）修改**，专为**无极 VOGE DS625 2026 款的 7 寸彩屏仪表**适配；协议依据来自实车跑通的 Android 版 [`carbit-probe`](https://github.com/7rzjnd7rw5-ops/carbit-probe)。详细说明见 [`DS625-2026款-适配说明.md`](./DS625-2026款-适配说明.md)。
 
@@ -9,7 +9,8 @@
 
 - 补丁来源：`7rzjnd7rw5-ops/carbit-probe`（极享 Android 版，实车跑通的那套 PXC + RV 投屏）
 - VOGE 协议补丁：构建时固定下载并校验原始 v4 补丁，新增 `VogeConnection.swift`、`InstrumentVideoSession.swift`，并恢复 DS625X 车型枚举与设置菜单
-- 显示区域修正：构建时额外应用 `CarPlayInfo-DS625X-display.patch`；只对 DS625X 生效，保留 1024×608 协议采集尺寸，按 16:9 声明物理屏幕比例，并把交互安全区限制在顶部 55%，背景仍可全屏显示
+- 双模式：`DS625X全屏（Beta）` 使用完整显示区域；`DS625X无遮挡（Beta）` 保留当前无遮挡方案，将安全显示区调整为上方 2/3、底部 1/3 不显示。两者共用 VOGE 协议、MFi 身份和仪表连接设置
+- 显示比例：两种模式均保留 1024×608 协议采集尺寸，并按 16:9 声明物理屏幕比例
 - MFi：构建流程沿用仓库原 Codemagic 配置，从公开上游 IPA 中读取其随包发布的身份资源；同时保留「诊断与实验 → 导入 MFi 身份（从文件）」入口，可导入自己合法持有的身份文件
 - 本仓库只放工作流，**不放整份上游代码**：每次运行现拉上游 + 打补丁，避免跟着上游改动手工同步
 
@@ -18,7 +19,7 @@
 1. 打开仓库 → **Actions** 标签 → 左边选 **Build unsigned IPA (CarWithin + VOGE DS625X)**
 2. 右边 **Run workflow** → 分支保持 `main` → 直接点绿色 **Run workflow**（输入项都有默认值，不用改）
 
-本工作流会下载并校验原始 v4 VOGE 补丁，再应用 `CarPlayInfo-DS625X-display.patch`；编译前检查 DS625X 菜单和 MFi 导入入口，打包前检查 MFi 资源是否齐全。
+本工作流会下载并校验原始 v4 VOGE 补丁，再执行 `configure-ds625x-dual-modes.py` 添加两套菜单方案，最后应用 `CarPlayInfo-DS625X-display.patch`；编译前检查双模式、2/3 安全显示区和 MFi 导入入口，打包前检查 MFi 资源是否齐全。
 3. 等 10～20 分钟，进度变绿后点进这次运行，页面**最底部 Artifacts**：
    - `CarWithin-VOGE-unsigned-ipa.zip` ← 要的就是这个
    - 如果失败，下 `build-log` 看编译错误
@@ -38,7 +39,7 @@
 ## 三、上机使用
 
 1. iPhone 在系统设置里连仪表广播的 Wi-Fi（确认过仪表是普通 AP 不是 P2P）
-2. App → 设置 → 输出选 **无极 DS625X 7 寸（实验）**，IP 留空
+2. App → 设置 → 输出 → 无极：可选 **DS625X全屏（Beta）** 或 **DS625X无遮挡（Beta）**；两种模式共用仪表 IP 设置，IP 留空自动探测
 3. 仪表停在「手机互联」页面 → 回 App 启动 CarPlay
 4. 日志按这个顺序走通就是成功：
    ```
