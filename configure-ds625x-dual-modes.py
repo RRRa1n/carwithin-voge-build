@@ -111,7 +111,7 @@ profile = replace_once(profile,
     "DS625X dashboard profile flag")
 
 controller = replace_once(controller,
-    "            self.updateMotorcycleStatus(message)\n        }",
+    "            guard let self, self.running, self.outputMode.motorcycleProfile != nil else { return }\n            self.updateMotorcycleStatus(message)\n        }",
     "            self.updateMotorcycleStatus(message)\n            if self.outputMode.motorcycleProfile?.isVogeDS625XDashboard == true {\n                InstrumentDashboardCenter.shared.setConnectionStatus(message)\n            }\n        }",
     "dashboard connection status")
 controller = replace_once(controller,

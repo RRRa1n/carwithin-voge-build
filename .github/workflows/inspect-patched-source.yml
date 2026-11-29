@@ -5,6 +5,8 @@ on:
     branches: [feature/ds625x-dashboard-red-zone]
     paths:
       - '.github/workflows/inspect-patched-source.yml'
+      - 'configure-ds625x-dual-modes.py'
+      - 'InstrumentDashboard.swift'
   workflow_dispatch:
 
 jobs:
