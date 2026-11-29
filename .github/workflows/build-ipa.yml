@@ -38,7 +38,6 @@ env:
   DEFAULT_UPSTREAM_REF: cffbf58513558f5ad3976c7497a57d0f3eab1494
   DEFAULT_PATCH_URL: https://aka.doubaocdn.com/s/VRcEVTP19K
   DEFAULT_PATCH_SHA256: 075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2
-  MFI_SOURCE_IPA: https://github.com/xmz28/CarWithin/releases/download/v1.0.6/CarWithin-1.0.6-unsigned.ipa
 
 jobs:
   build:
@@ -164,22 +163,6 @@ jobs:
             DEVELOPMENT_TEAM="" \
             build 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -60
 
-      - name: 注入公开上游版本提供的 MFi 身份资源
-        run: |
-          set -euo pipefail
-          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/TDSCarKit.app"
-          curl -fsSL "$MFI_SOURCE_IPA" -o "$RUNNER_TEMP/mfi-source.ipa"
-          rm -rf "$RUNNER_TEMP/mfi-src"
-          mkdir -p "$RUNNER_TEMP/mfi-src"
-          unzip -qq "$RUNNER_TEMP/mfi-source.ipa" -d "$RUNNER_TEMP/mfi-src"
-          SRC_APP="$RUNNER_TEMP/mfi-src/Payload/TDSCarKit.app"
-          for f in certificate.p7b leaf.cer private.x963; do
-            test -s "$SRC_APP/$f" || { echo "公开上游 IPA 缺少 $f"; exit 1; }
-            cp "$SRC_APP/$f" "$APP/$f"
-            test -s "$APP/$f"
-            echo "MFi 资源已放入应用包：$f"
-          done
-
       - name: 打包未签名 IPA
         run: |
           set -euo pipefail
@@ -193,8 +176,7 @@ jobs:
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry CarWithin-VOGE-unsigned.ipa Payload
-          echo "--- IPA 内 MFi 资源校验 ---"
-          unzip -l CarWithin-VOGE-unsigned.ipa | grep -E "certificate.p7b|leaf.cer|private.x963"
+          unzip -tq CarWithin-VOGE-unsigned.ipa
           ls -lh CarWithin-VOGE-unsigned.ipa
 
       - name: 上传 IPA

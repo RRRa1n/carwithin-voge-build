@@ -1,6 +1,6 @@
 # Codemagic 配置：云端编 CarWithin + VOGE 的未签名 IPA
 # 用法：codemagic.io → 应用 → 选 voge-unsigned-ipa → Start new build
-# 产物：CarWithin-VOGE-unsigned.ipa（未签名，且已注入 MFi 身份）
+# 产物：CarWithin-VOGE-unsigned.ipa（未签名；需使用合法持有的 MFi 身份）
 
 workflows:
   voge-unsigned-ipa:
@@ -13,7 +13,6 @@ workflows:
         UPSTREAM_REF: cffbf58513558f5ad3976c7497a57d0f3eab1494
         PATCH_URL: https://aka.doubaocdn.com/s/VRcEVTP19K
         PATCH_SHA256: 075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2
-        MFI_SOURCE_IPA: https://github.com/xmz28/CarWithin/releases/download/v1.0.6/CarWithin-1.0.6-unsigned.ipa
 
     triggering:
       events:
@@ -91,29 +90,6 @@ workflows:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qry CarWithin-VOGE-unsigned.ipa Payload
-          ls -lh CarWithin-VOGE-unsigned.ipa
-
-      - name: 注入 MFi 身份资源
-        script: |
-          set -e
-          # 开源仓库不含 MFi 身份（授权原因），从上游公开未签名包取出三件套补进来。
-          cd "$CM_BUILD_DIR"
-          curl -fsSL -o /tmp/mfi-source.ipa "$MFI_SOURCE_IPA"
-          rm -rf /tmp/mfi-src && mkdir -p /tmp/mfi-src
-          unzip -qq /tmp/mfi-source.ipa -d /tmp/mfi-src
-          SRC_APP="/tmp/mfi-src/Payload/TDSCarKit.app"
-          for f in certificate.p7b leaf.cer private.x963; do
-            if [ ! -f "$SRC_APP/$f" ]; then
-              echo "上游包里没有 $f，MFi 注入失败"
-              exit 1
-            fi
-            cp "$SRC_APP/$f" Payload/TDSCarKit.app/
-            echo "已注入 $f"
-          done
-          rm -f CarWithin-VOGE-unsigned.ipa
-          zip -qry CarWithin-VOGE-unsigned.ipa Payload
-          echo "--- 产物校验 ---"
-          unzip -l CarWithin-VOGE-unsigned.ipa | grep -E "certificate.p7b|leaf.cer|private.x963"
           ls -lh CarWithin-VOGE-unsigned.ipa
 
     artifacts:
