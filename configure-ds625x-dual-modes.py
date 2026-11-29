@@ -62,7 +62,7 @@ controller = replace_once(controller,
     "HeadUnitOutput persisted cases")
 controller = replace_once(controller,
     ".vogeDS800X, .vogeDS625X, .zontes368E",
-    ".vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed, .zontes368E",
+    ".vogeDS800X, .vogeDS625XFullScreen, .vogeDS625XUnobstructed, .vogeDS625XDashboard, .zontes368E",
     "DS625X menu order")
 controller = replace_once(controller,
     "            case .vogeDS625X: return .vogeDS625X\n",
@@ -112,7 +112,7 @@ profile = replace_once(profile,
 
 controller = replace_once(controller,
     "            guard let self, self.running, self.outputMode.motorcycleProfile != nil else { return }\n            self.updateMotorcycleStatus(message)\n        }",
-    "            self.updateMotorcycleStatus(message)\n            if self.outputMode.motorcycleProfile?.isVogeDS625XDashboard == true {\n                InstrumentDashboardCenter.shared.setConnectionStatus(message)\n            }\n        }",
+    "            guard let self, self.running, self.outputMode.motorcycleProfile != nil else { return }\n            self.updateMotorcycleStatus(message)\n            if self.outputMode.motorcycleProfile?.isVogeDS625XDashboard == true {\n                InstrumentDashboardCenter.shared.setConnectionStatus(message)\n            }\n        }",
     "dashboard connection status")
 controller = replace_once(controller,
     "    private func prepareExternalOutput(configuration: ReceiverConfiguration) {\n",
