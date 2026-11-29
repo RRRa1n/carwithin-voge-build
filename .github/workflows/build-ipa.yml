@@ -102,14 +102,26 @@ jobs:
           PROFILE="upstream/App/MotorcycleProfile.swift"
           UI="upstream/App/ReceiverViewController.swift"
           PLIST="upstream/App/Info.plist"
-          grep -Fq 'CWL("无极"), [.vogeDS800X, .vogeDS625X]' "$PROFILE"
-          grep -Fq 'case .vogeDS625X' "$PROFILE"
-          grep -Fq '导入 MFi 身份（从“文件”）' "$UI"
-          grep -Fq 'private func importIdentityFromDocuments()' "$UI"
-          grep -Fq 'UIFileSharingEnabled' "$PLIST"
-          grep -Fq 'LSSupportsOpeningDocumentsInPlace' "$PLIST"
-          grep -Fq 'safe["heightPixels"]' upstream/App/CarPlayInfo.swift
-          echo "DS625X 车型菜单、MFi 导入入口、文件共享及显示补丁检查通过"
+          IDENTITY="upstream/App/AccessoryIdentityStore.swift"
+          check() {
+            if grep -Fq "$2" "$1"; then
+              echo "PASS: $2"
+            else
+              echo "FAIL: $2 (file: $1)"
+              exit 1
+            fi
+          }
+          check "$PROFILE" 'vogeDS625X'
+          check "$UI" 'case .vogeDS625X: return .vogeDS625X'
+          check "$UI" 'CWL("无极"), [.vogeDS800X, .vogeDS625X]'
+          check "$UI" '导入 MFi 身份（从“文件”）'
+          check "$UI" 'private func importIdentityFromDocuments()'
+          check "$IDENTITY" 'static func loadFromBundle()'
+          check "$IDENTITY" 'Bundle.main.url(forResource: "certificate"'
+          check "$PLIST" 'UIFileSharingEnabled'
+          check "$PLIST" 'LSSupportsOpeningDocumentsInPlace'
+          check "upstream/App/CarPlayInfo.swift" 'safe["heightPixels"]'
+          echo "DS625X 车型菜单、MFi 导入/内置加载、文件共享及显示补丁检查全部通过"
 
       - name: 编译（关闭代码签名）
         run: |
