@@ -141,7 +141,8 @@ jobs:
           check "upstream/App/InstrumentDashboard.swift" 'uv_index'
           check "upstream/App/InstrumentDashboard.swift" 'didUpdateHeading'
           check "upstream/App/H264Surface.swift" 'InstrumentDashboardRenderer.makeOverlay'
-          check "upstream/App/Info.plist" '发送至 Open-Meteo'
+          check "upstream/App/Info.plist" '向 Open-Meteo 发送约一公里精度的坐标'
+          check "upstream/App/Info.plist" '<string>location</string>'
           check "upstream/TDSCarKit.xcodeproj/project.pbxproj" 'App/InstrumentDashboard.swift'
           echo "DS625X 三模式、红框 Dashboard 合成、天气/音乐数据源、MFi 导入/内置加载及文件共享检查全部通过"
 
