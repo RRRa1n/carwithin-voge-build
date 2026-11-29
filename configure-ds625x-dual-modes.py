@@ -31,7 +31,7 @@ def replace_exactly(source: str, old: str, new: str, expected: int, label: str) 
 profile = profile_path.read_text(encoding="utf-8")
 profile = replace_once(profile,
     "    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625X, zontes368E, zontes368G, zontes703RR, qjSRT550",
-    '    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625XFullScreen, vogeDS625XUnobstructed = "vogeDS625X", vogeDS625XDashboard = "vogeDS625X", zontes368E, zontes368G, zontes703RR, qjSRT550',
+    '    case cfmoto700MT, cfmoto800MT, cfmoto675SRR, benelliTRK, vogeDS800X, vogeDS625XFullScreen, vogeDS625XUnobstructed = "vogeDS625X", vogeDS625XDashboard, zontes368E, zontes368G, zontes703RR, qjSRT550',
     "MotorcycleProfile cases")
 profile = replace_once(profile,
     '.benelliTRK: "贝纳利 TRK 502/702/702X", .vogeDS800X: "无极 DS800X", .vogeDS625X: "无极 DS625X 7 寸", .zontes368E: "升仕 368E",',

@@ -359,7 +359,7 @@ enum InstrumentDashboardRenderer {
     private static func drawText(_ text: String, in rect: CGRect, canvasHeight: CGFloat,
                                  fontSize: CGFloat, bold: Bool, color: CGColor,
                                  alignment: Alignment, context: CGContext) {
-        let fontName = (bold ? "HelveticaNeue-Bold" : "HelveticaNeue") as CFString
+        let fontName = (bold ? "PingFangSC-Semibold" : "PingFangSC-Regular") as CFString
         let font = CTFontCreateWithName(fontName, fontSize, nil)
         let attributes: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font,

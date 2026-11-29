@@ -111,7 +111,7 @@ jobs:
           }
           check "$PROFILE" 'vogeDS625XFullScreen'
           check "$PROFILE" 'vogeDS625XUnobstructed = "vogeDS625X"'
-          check "$PROFILE" 'vogeDS625XDashboard = "vogeDS625X"'
+          check "$PROFILE" 'vogeDS625XUnobstructed = "vogeDS625X", vogeDS625XDashboard, zontes368E'
           check "$PROFILE" 'DS625X无遮挡+信息（Beta）'
           check "$PROFILE" 'isVogeDS625XDashboard'
           check "$PROFILE" 'profile.showsDashboard = isVogeDS625XDashboard'
