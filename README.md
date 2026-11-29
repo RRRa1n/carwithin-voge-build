@@ -9,12 +9,15 @@
 
 - 补丁来源：`7rzjnd7rw5-ops/carbit-probe`（极享 Android 版，实车跑通的那套 PXC + RV 投屏）
 - 补丁内容：新增 `VogeConnection.swift`、`InstrumentVideoSession.swift`，改 `CfmotoOutput.swift`、`MotorcycleProfile.swift`（加“无极 DS625X 7 寸”车型）、`project.pbxproj`
+- 显示区域修正：构建时额外应用 `CarPlayInfo-DS625X-display.patch`；只对 DS625X 生效，保留 1024×608 协议采集尺寸，按 16:9 声明物理屏幕比例，并把交互安全区限制在顶部 55%，背景仍可全屏显示
 - 本仓库只放工作流，**不放整份上游代码**：每次运行现拉上游 + 打补丁，避免跟着上游改动手工同步
 
 ## 一、怎么出 IPA
 
 1. 打开仓库 → **Actions** 标签 → 左边选 **Build unsigned IPA (CarWithin + VOGE DS625X)**
 2. 右边 **Run workflow** → 分支保持 `main` → 直接点绿色 **Run workflow**（输入项都有默认值，不用改）
+
+本工作流会先应用 VOGE 通信补丁，再应用 `CarPlayInfo-DS625X-display.patch`，无需手动选择补丁。
 3. 等 10～20 分钟，进度变绿后点进这次运行，页面**最底部 Artifacts**：
    - `CarWithin-VOGE-unsigned-ipa.zip` ← 要的就是这个
    - 如果失败，下 `build-log` 看编译错误
