@@ -19,7 +19,7 @@
 1. 打开仓库 → **Actions** 标签 → 左边选 **Build unsigned IPA (CarWithin + VOGE DS625X)**
 2. 右边 **Run workflow** → 分支保持 `main` → 直接点绿色 **Run workflow**（输入项都有默认值，不用改）
 
-本工作流会下载并校验原始 v4 VOGE 补丁，再执行 `configure-ds625x-dual-modes.py` 添加两套菜单方案，最后应用 `CarPlayInfo-DS625X-display.patch`；编译前检查双模式、2/3 安全显示区和 MFi 导入入口，打包前检查 MFi 资源是否齐全。
+本工作流会下载并校验原始 v4 VOGE 补丁，再执行 `configure-ds625x-dual-modes.py` 一次性配置两套菜单方案及无遮挡模式的 2/3 安全显示区；编译前检查双模式、显示区域和 MFi 导入入口，打包前检查 MFi 资源是否齐全。
 3. 等 10～20 分钟，进度变绿后点进这次运行，页面**最底部 Artifacts**：
    - `CarWithin-VOGE-unsigned-ipa.zip` ← 要的就是这个
    - 如果失败，下 `build-log` 看编译错误

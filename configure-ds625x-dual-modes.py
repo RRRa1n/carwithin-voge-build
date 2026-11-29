@@ -6,6 +6,7 @@ import sys
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("upstream")
 profile_path = root / "App" / "MotorcycleProfile.swift"
 controller_path = root / "App" / "ReceiverViewController.swift"
+carplay_path = root / "App" / "CarPlayInfo.swift"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -70,6 +71,35 @@ controller = replace_once(controller,
     '    private var motorcycleBluetoothKey: String { "motorcycleBLE-" + (outputMode.motorcycleProfile?.rawValue ?? "") }\n    private var motorcycleAddressKey: String { "motorcycleIP-" + (outputMode.motorcycleProfile?.rawValue ?? "") }',
     '    private var motorcycleStorageProfileKey: String {\n        guard let profile = outputMode.motorcycleProfile else { return "" }\n        return profile.isVogeDS625X ? "vogeDS625X" : profile.rawValue\n    }\n    private var motorcycleBluetoothKey: String { "motorcycleBLE-" + motorcycleStorageProfileKey }\n    private var motorcycleAddressKey: String { "motorcycleIP-" + motorcycleStorageProfileKey }',
     "shared DS625X connection settings")
+carplay = carplay_path.read_text(encoding="utf-8")
+carplay = replace_once(
+    carplay,
+    "    static let defaultWidthPhysicalMM = 200\n",
+    "    static let defaultWidthPhysicalMM = 200\n\n    private static let vogeDS625XPhysicalAspectWidth = 16.0\n    private static let vogeDS625XPhysicalAspectHeight = 9.0\n    private static let vogeDS625XSafeAreaHeightRatio = 2.0 / 3.0\n",
+    "DS625X display constants",
+)
+old_display = '''        var view = area; var safe = area; safe["drawUIOutsideSafeArea"] = true; view["safeArea"] = safe
+        let widthPhysical = config.widthPhysicalMM
+        let heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))'''
+new_display = '''        let isVogeDS625X = config.motorcycleProfile?.isVogeDS625X == true
+        let isVogeDS625XUnobstructed = config.motorcycleProfile?.isVogeDS625XUnobstructed == true
+        var view = area
+        var safe = area
+        if isVogeDS625XUnobstructed {
+            safe["heightPixels"] = max(1, Int((Double(config.height) * vogeDS625XSafeAreaHeightRatio).rounded(.down)))
+        }
+        safe["drawUIOutsideSafeArea"] = !isVogeDS625XUnobstructed
+        view["safeArea"] = safe
+        let widthPhysical = config.widthPhysicalMM
+        let heightPhysical: Int
+        if isVogeDS625X {
+            heightPhysical = max(1, Int((Double(widthPhysical) * vogeDS625XPhysicalAspectHeight / vogeDS625XPhysicalAspectWidth).rounded()))
+        } else {
+            heightPhysical = max(1, Int((Double(widthPhysical) * Double(config.height) / Double(config.width)).rounded()))
+        }'''
+carplay = replace_once(carplay, old_display, new_display, "DS625X display area")
+carplay_path.write_text(carplay, encoding="utf-8")
+
 profile_path.write_text(profile, encoding="utf-8")
 controller_path.write_text(controller, encoding="utf-8")
-print("Applied: DS625X full-screen/unobstructed modes; legacy selected mode and saved IP key remain mapped to unobstructed.")
+print("Applied: DS625X dual modes, shared connection settings, and a 2/3 safe area for the unobstructed mode.")

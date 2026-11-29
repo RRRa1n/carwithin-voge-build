@@ -13,7 +13,6 @@ on:
     branches: [main]
     paths:
       - 'voge-port.patch'
-      - 'CarPlayInfo-DS625X-display.patch'
       - 'configure-ds625x-dual-modes.py'
       - 'patch-source.txt'
       - 'codemagic.yaml'
@@ -87,20 +86,10 @@ jobs:
           git -C upstream apply --verbose "$RUNNER_TEMP/voge-port.patch"
           git -C upstream status --short
 
-      - name: 拆分 DS625X 全屏与无遮挡模式
+      - name: 配置 DS625X 双模式与显示区域
         run: |
           set -euo pipefail
           python3 configure-ds625x-dual-modes.py upstream
-          git -C upstream diff --check
-          git -C upstream status --short
-
-      - name: 应用 DS625X CarPlay 显示区域修正
-        run: |
-          set -euo pipefail
-          DISPLAY_PATCH="$GITHUB_WORKSPACE/CarPlayInfo-DS625X-display.patch"
-          echo "06b826cb9b975889990b7055eff475c39bc602a8e9ae6930df8292f51a155ca3  $DISPLAY_PATCH" | shasum -a 256 -c -
-          git -C upstream apply --check --verbose "$DISPLAY_PATCH"
-          git -C upstream apply --verbose "$DISPLAY_PATCH"
           git -C upstream diff --check
           git -C upstream status --short
 
