@@ -2,6 +2,6 @@ VOGE_V4_PATCH_URL: https://aka.doubaocdn.com/s/VRcEVTP19K
 VOGE_V4_PATCH_SHA256: 075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2
 DUAL_MODES_SCRIPT: configure-ds625x-dual-modes.py
 DISPLAY_PATCH: CarPlayInfo-DS625X-display.patch
-DISPLAY_PATCH_SHA256: 2819030729324ffef9fc0a82a76975303fbfe619b6f44a70a7540c4dc0bd7956
+DISPLAY_PATCH_SHA256: a374c07ebb132945b7d35b0f742b67065dbae776361ceb1592fa5e7e78aa3b1b
 UPSTREAM_REF: cffbf58513558f5ad3976c7497a57d0f3eab1494
 MFI_SOURCE_IPA: https://github.com/xmz28/CarWithin/releases/download/v1.0.6/CarWithin-1.0.6-unsigned.ipa

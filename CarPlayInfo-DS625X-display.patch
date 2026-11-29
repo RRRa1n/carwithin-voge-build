@@ -22,7 +22,7 @@ index 219ed2a..0000000 100644
 +        }
 +        safe["drawUIOutsideSafeArea"] = !isVogeDS625XUnobstructed
 +        view["safeArea"] = safe
-+        let widthPhysical = config.widthPhysicalMM
+         let widthPhysical = config.widthPhysicalMM
 +        let heightPhysical: Int
 +        if isVogeDS625X {
 +            heightPhysical = max(1, Int((Double(widthPhysical) * vogeDS625XPhysicalAspectHeight / vogeDS625XPhysicalAspectWidth).rounded()))
