@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'voge-port.patch'
+      - 'CarPlayInfo-DS625X-display.patch'
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
     inputs:
@@ -83,6 +84,16 @@ jobs:
         run: |
           set -euo pipefail
           git -C upstream apply --verbose "$RUNNER_TEMP/voge-port.patch"
+          git -C upstream status --short
+
+      - name: 应用 DS625X CarPlay 显示区域修正
+        run: |
+          set -euo pipefail
+          DISPLAY_PATCH="$GITHUB_WORKSPACE/CarPlayInfo-DS625X-display.patch"
+          echo "d9fafedb5cb0ead16a3b22e154998b831ef7f544afa17d57b03815b04d78cca5  $DISPLAY_PATCH" | shasum -a 256 -c -
+          git -C upstream apply --check --verbose "$DISPLAY_PATCH"
+          git -C upstream apply --verbose "$DISPLAY_PATCH"
+          git -C upstream diff --check
           git -C upstream status --short
 
       - name: 编译（关闭代码签名）
