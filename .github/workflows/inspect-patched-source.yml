@@ -1,0 +1,43 @@
+name: Inspect patched DS625X source
+
+on:
+  push:
+    branches: [feature/ds625x-dashboard-red-zone]
+    paths:
+      - '.github/workflows/inspect-patched-source.yml'
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and verify VOGE v4 patch
+        run: |
+          set -euo pipefail
+          curl -fsSL 'https://aka.doubaocdn.com/s/VRcEVTP19K' -o "$RUNNER_TEMP/voge-port.patch"
+          echo '075feeba087de85fe02e00f96664b1543d0babd412ec0f5cd836acc65445b3b2  '"$RUNNER_TEMP/voge-port.patch" | shasum -a 256 -c -
+
+      - name: Recreate the exact patched upstream source
+        run: |
+          set -euo pipefail
+          git clone https://github.com/xmz28/CarWithin.git upstream
+          git -C upstream checkout cffbf58513558f5ad3976c7497a57d0f3eab1494
+          git -C upstream apply --check --verbose "$RUNNER_TEMP/voge-port.patch"
+          git -C upstream apply --verbose "$RUNNER_TEMP/voge-port.patch"
+          python3 configure-ds625x-dual-modes.py upstream
+          git -C upstream diff --check
+          echo '--- patched files ---'
+          git -C upstream status --short
+
+      - name: Upload patched source snapshot for inspection
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/ds625x-patched-source.tar.gz" -C upstream App TDSCarKit.xcodeproj
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ds625x-patched-source-inspection
+          path: ${{ runner.temp }}/ds625x-patched-source.tar.gz
+          retention-days: 3
